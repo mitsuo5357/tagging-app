@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tagging Studio (汎用版 v0.10)</title>
+<title>Tagging Studio (汎用版 v0.11)</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root {
@@ -733,6 +733,7 @@ function parseSettingsRows(rows) {
   if (kv["カウンターAラベル"]) out.options.ctrA = kv["カウンターAラベル"];
   if (kv["カウンターBラベル"]) out.options.ctrB = kv["カウンターBラベル"];
   if (kv["タグ表示秒数"]) out.options.dispSec = parseFloat(kv["タグ表示秒数"]) || 2;
+  if (kv["動画URL"]) out.options.videoUrl = kv["動画URL"];
   return out;
 }
 
@@ -804,6 +805,14 @@ function loadShared(rawUrl, opts) {
   document.head.appendChild(s);
 }
 
+function loadVideoUrl(url) {
+  try {
+    video.src = url;
+    try { videoName = decodeURIComponent((url.split("?")[0].split("/").pop()) || "") || "デモ動画"; } catch (e) { videoName = "デモ動画"; }
+    const hint = document.getElementById("empty-hint"); if (hint) hint.style.display = "none";
+    const vn = document.getElementById("vname"); if (vn) vn.textContent = videoName;
+  } catch (e) {}
+}
 function applyShared(p) {
   if (!p || !p.ok) throw new Error((p && p.error) || "応答が不正です");
   const d = parseDefinitionRows(p.def || []);
@@ -813,6 +822,7 @@ function applyShared(p) {
   options = Object.assign(options, st.options);
   const merged = mergeRecords(records, parseLogRows(p.log || []), DEVICE_ID);
   records = merged.merged;
+  if (options.videoUrl && video && !video.src) loadVideoUrl(options.videoUrl);
   renderAxes(); updateCounter(); renderOverlay(); renderLog(); save();
   const status = document.getElementById("ss-status");
   if (status) status.textContent = "\u2713 反映（他者+" + merged.added + "）";
@@ -858,6 +868,7 @@ async function pushUnsynced() {
   const u = q.get("gas") || q.get("sid");
   if (u) loadShared(u, { silent: true });
   else if (sharedUrl) loadShared(sharedUrl, { silent: true });
+  const v = q.get("video"); if (v) loadVideoUrl(v);
 })();
 
 /* ===== v0.7: 設定オープン時に合言葉ゲート（照合はサーバ側／モード表示） ===== */
